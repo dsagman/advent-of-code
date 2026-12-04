@@ -1,0 +1,68 @@
+% written by google search
+module bmp.
+
+write_bmp(Filename, Data) =>
+    Width = Data[1].len,
+    Height = Data.len,
+    % Calculate row padding (each row must be a multiple of 4 bytes)
+    RowSize = Width * 3,
+    PaddingSize = (4 - (RowSize mod 4)) mod 4,
+    PixelDataSize = (RowSize + PaddingSize) * Height,
+    FileSize = 14 + 40 + PixelDataSize,
+
+    % 1. BMP File Header (14 bytes)
+    FileHeader = [0x42, 0x4D] ++            % "BM" signature
+                 to_le_32(FileSize) ++       % File size
+                 [0, 0, 0, 0] ++             % Reserved
+                 to_le_32(54),               % Pixel data offset (14 + 40)
+
+    % 2. DIB Header (BITMAPINFOHEADER - 40 bytes)
+    DibHeader = to_le_32(40) ++             % Header size
+                to_le_32(Width) ++          % Image width
+                to_le_32(Height) ++         % Image height
+                to_le_16(1) ++              % Color planes
+                to_le_16(24) ++             % Bits per pixel (24-bit RGB)
+                to_le_32(0) ++              % Compression (0 = BI_RGB uncompressed)
+                to_le_32(PixelDataSize) ++  % Image size
+                to_le_32(2835) ++           % Horizontal resolution (~72 DPI)
+                to_le_32(2835) ++           % Vertical resolution (~72 DPI)
+                to_le_32(0) ++              % Colors in palette
+                to_le_32(0),                % Important colors
+
+    % Open file for binary writing
+    FD = open(Filename, write),
+    write_byte(FD, FileHeader),
+    write_byte(FD, DibHeader),
+
+    % 3. Write Pixel Data (Bottom-to-Top, BGR format)
+    foreach(Y in Height..-1..1)
+        foreach(X in 1..Width)
+            Pixel = Data[Y,X],
+            R = Pixel[1],
+            G = Pixel[2],
+            B = Pixel[3],
+            
+            % BMP expects pixels in Blue, Green, Red order
+            write_byte(FD, [B, G, R])
+        end,
+        % Add row padding bytes if necessary
+        if PaddingSize > 0 then
+            write_byte(FD, [0 : _ in 1..PaddingSize])
+        end
+    end,
+    close(FD).
+    % printf("Successfully wrote %s (%dx%d)\n", Filename, Width, Height).
+
+% Helper: Convert 32-bit integer to 4 little-endian bytes
+to_le_32(V) = [
+    V mod 256,
+    (V // 256) mod 256,
+    (V // 65536) mod 256,
+    (V // 16777216) mod 256
+].
+
+% Helper: Convert 16-bit integer to 2 little-endian bytes
+to_le_16(V) = [
+    V mod 256,
+    (V // 256) mod 256
+].

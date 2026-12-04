@@ -1,0 +1,186 @@
+import util.
+import bmp.
+import ordset.
+
+main =>
+    % P = read_file_lines("test.txt").map(parse).to_array,
+    P = read_file_lines("day.txt").map(parse).to_array,
+
+    Part1 = max({area(P[I],P[J]) : I in 1..P.len-1, J in 1..P.len, I < J}),
+    printf("Part 1: %w\n", Part1),
+
+% Part 1: 4760959496
+% [max2 = 4760959496,maxI = 62,maxJ = 312]
+% [area2 = 4760959496]
+% [p1 = [84529,84413],p2 = [16026,14915]]
+% [count = 122760]
+    
+
+    % Max2 = 0, MaxI = 0, MaxJ = 0, Count = 0,
+    % foreach(I in 1..P.len-1, J in 1..P.len, I < J)
+    %     A = area(P[I],P[J]), Count := Count + 1,
+    %     if A > Max2 then Max2 := A, MaxI := I, MaxJ := J end
+    % end,
+
+    [P2,RXmap,RYmap] = shrink(P),
+
+    Rect = rect_inside(P2[2],P2[240]),
+    % println(Rect),
+    
+    
+    Pc = connect_all(P2),
+
+    println(len(intersection(new_ordset(Rect), new_ordset(P2++Pc)))),
+    
+
+    Pass1 = pass1(P2,P2++Pc),
+    println(len(Pass1)),
+
+    FD = open("pass1.txt", write),
+    foreach([I,J] in Pass1)
+        printf(FD, "%w,%w\n", I, J)
+    end,
+    close(FD),
+    % Pass1 = read_file_lines("pass1.txt").map(parse),
+
+    % Pass2 = pass2(Pass1,P2++Pc),
+    % FD = open("pass2.txt", write),
+    % foreach([I,J] in Pass1)
+    %     printf(FD, "%w,%w\n", I, J)
+    % end,
+    % close(FD),
+    Pass2 = Pass1,
+
+    Max2 = 0, MaxI = 0, MaxJ = 0, 
+    foreach([I,J] in Pass2)
+        [X1,Y1] = expand(P2[I],RXmap,RYmap),    
+        [X2,Y2] = expand(P2[J],RXmap,RYmap),
+
+        A = area([X1,Y1],[X2,Y2]),
+        % println([i=I,j=J,area=A]),
+        if A > Max2 then Max2 := A, MaxI := I, MaxJ := J end
+    end,
+    println([max2=Max2,maxI=MaxI,maxJ=MaxJ]),
+ 
+
+
+    % Max2 = 0, MaxI = 0, MaxJ = 0, Count = 0,
+    % foreach(I in 1..P2.len-1, J in 1..P2.len, I < J)
+    %     A = area(P2[I],P2[J]), Count := Count + 1,
+    %     if A > Max2 then Max2 := A, MaxI := I, MaxJ := J end
+    % end,
+   
+    % println([max2=Max2,maxI=MaxI,maxJ=MaxJ]),
+    % println([area2=area(P[MaxI],P[MaxJ])]),
+    % println([p12=P2[MaxI],p22=P2[MaxJ]]),
+    % println([p1=P[MaxI],p2=P[MaxJ]]),
+    % println([count=Count]),
+
+    
+    % FD = open("P2.txt", write),
+    % foreach([Y,X] in P2)
+    %     printf(FD, "%w,%w\n", Y, X)
+    % end,
+    % close(FD),
+
+
+    make_bmp("image.bmp",P2++Pc++rect_inside(P2[2],P2[240])),
+    make_bmp("rect.bmp",Rect),
+    println("done").
+
+
+
+% check rectangle edges first
+pass1(P,Pc) = Pass1 => 
+    Pass1 = [],
+    PcSet = new_ordset(Pc),
+    foreach(I in 1..P.len-1, J in 1..P.len, I < J)
+        Rect = rect_edge(P[I],P[J]), 
+        if len(intersection(new_ordset(Rect),PcSet)) = 0
+            then Pass1 := Pass1 ++ [[I,J]], println([i=I,j=J,pass1]) end
+        % Rect = rect_edge(P[I],P[J]), 
+        % Hit = 0,
+        % foreach(Pr in Rect, break(Hit = 1))
+        %     if membchk(Pr, Pc) then Hit := 1 end
+        % end,
+        % if Hit = 0 then Rects := Rects ++ Rect end,
+        % if Hit = 0 then println([i=I,j=J,hit=Hit]) end
+    end.
+
+% check rectangle inside second
+pass2(P,Pc) = Pass2 => 
+    Pass2 = [],
+    PcSet = new_ordset(Pc),
+    foreach(I in 1..P.len-1, J in 1..P.len, I < J)
+        Rect = rect_inside(P[I],P[J]), 
+        if len(intersection(new_ordset(Rect),PcSet)) = 0
+            then Pass2 := Pass2 ++ [[I,J]], println([i=I,j=J,pass2]) 
+            % else println([i=I,j=J,nopass2])
+        end
+    end.
+
+expand([X,Y],Rxmap,Rymap) = [get(Rxmap,X), get(Rymap,Y)].
+
+rect_inside([X1,Y1],[X2,Y2]) = [[X,Y] : X in (1+min(X1,X2))..(max(X1,X2)-1), Y in (1+min(Y1,Y2))..(max(Y1,Y2)-1)].
+
+rect_edge([X1,Y1],[X2,Y2]) = 
+    connect([X1,Y1],[X2,Y1])++
+    connect([X2,Y1],[X2,Y2])++
+    connect([X2,Y2],[X1,Y2])++
+    connect([X1,Y2],[X1,Y1]).
+ 
+parse(P) = split(P, ",").map(to_int).
+
+area([X1,Y1],[X2,Y2]) = (1+max(X1-X2,X2-X1))*(1+max(Y1-Y2,Y2-Y1)).
+
+shrink(P) = [P2,RXmap,RYmap] =>
+    Xs = sort_remove_dups([X : [X,Y] in P]),
+    Ys = sort_remove_dups([Y : [X,Y] in P]),
+    Xmap = new_map(), Ymap = new_map(),
+    RXmap = new_map(), RYmap = new_map(),
+    foreach(I in 1..Xs.len)
+        put(Xmap, Xs[I], I+1), % add a border
+        put(RXmap, I+1, Xs[I])
+    end,
+    foreach(I in 1..Ys.len)
+        put(Ymap, Ys[I], I+1), % add a border
+        put(RYmap, I+1, Ys[I])
+    end,
+    P2 = [[get(Xmap,X),get(Ymap,Y)] : [X,Y] in P].
+
+connect([X,Y1],[X,Y2]) = [[X,Yn] : Yn in (1+min(Y1,Y2))..(max(Y1,Y2)-1)].
+connect([X1,Y],[X2,Y]) = [[Xn,Y] : Xn in (1+min(X1,X2))..(max(X1,X2)-1)].
+connect([X1,Y1],[X2,Y2]) = println("Error!").
+
+connect_all(P) = Cs =>
+    Cs = [],
+    foreach(I in 1..P.len-1)
+        Cs := Cs ++ connect(P[I],P[I+1])
+    end,
+    Cs := Cs ++ connect(P[P.len],P[1]).
+
+make_bmp(FN,P) =>
+    Xmax = max([X : [X,Y] in P]),
+    Ymax = max([Y : [X,Y] in P]),
+
+    Grid = new_array(Ymax,Xmax), bind_vars(Grid, [0,0,0]),
+    foreach([X,Y] in P),
+        Grid[Y,X] := [0,255,255]
+    end,
+    % println("done").
+    write_bmp(FN,Grid).
+
+flood_fill(P) = Pf =>
+    Xmax = max([X : [X,Y] in P]),
+    Ymax = max([Y : [X,Y] in P]),
+
+    Grid = new_array(Ymax,Xmax), bind_vars(Grid, [0,0,0]),
+    foreach([X,Y] in P),
+        Grid[Y,X] := [0,255,255]
+    end.
+
+
+
+
+% part 1 4760959496
+% part 2 269731960 is too low
