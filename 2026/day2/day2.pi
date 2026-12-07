@@ -1,0 +1,36 @@
+import util.
+
+main =>
+    % Program = "obbvb", % 16
+    % Program = "roygbv", % 11
+    % Program = "vbgyor", % 30
+    % Program = "vvvvvv", % 35
+    % Program = "rybryb",  % part 2 32
+    % Program = "vrvbvg",  % part 2 33
+    % Program = "groovyyoyo", % part 2 55
+    % Program = "roygbvroygbvroygbv", % part 2 103. n
+    Program = read_file_chars("day.txt"),
+
+    Way = "roygbv", N = Way.len,
+    Map = new_map([Way[I] = I : I in 1..N]),
+    put(Map,Way[1],N+1), % for part 2
+    PMap = [get(Map, P) : P in Program],
+
+    Part1 = move(PMap,N),
+    Part2 = move(PMap.sort_down,N),
+
+    printf("Part 1: %w\n",Part1-1),
+    printf("Part 2: %w\n",Part2-1).
+
+move(PMap,N) = Pos =>
+    Pos = 1,
+    foreach (P in PMap)
+        Pos := Pos + (P - Pos - 1) mod N + 1,
+    end.
+    
+
+
+
+
+
+

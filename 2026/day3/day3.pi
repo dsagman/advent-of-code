@@ -1,0 +1,80 @@
+import cp.
+
+main =>
+    % G = read_file_lines("test.txt").to_array, % 30
+    % G = read_file_lines("test2.txt").to_array, % 5
+    % G = read_file_lines("testp2.txt").to_array, % part2: 6
+    % G = read_file_lines("testp21.txt").to_array, % part2: 196
+    G = read_file_lines("day.txt").to_array,
+
+    RowMarks = [[[Y,X] : X in 1..G[1].len, G[Y,X] = '#'] : Y in 1..G.len].delete_all([]),
+    Marks = [[Y,X] : Y in 1..G.len, X in 1..G[1].len, G[Y,X] = '#'],
+
+    Part1 = 0,
+    foreach(M in slice(RowMarks,1,RowMarks.len-1), M.len >= 2, C in comb(M.len,2))
+        D = M[C[2],2] - M[C[1],2],
+        if (membchk([M[C[1],1]+D,M[C[1],2]], Marks), 
+            membchk([M[C[2],1]+D,M[C[2],2]], Marks)) 
+            Part1 := Part1 + 1 
+        end
+    end,
+    printf("Part 1: %w\n",Part1),
+
+    % brute force take 60 secionds
+    % Part2 = squares_brute(Marks.to_array),
+    % constraint version takes 12 seconds
+    Part2 = squares_constraint(Marks),
+    printf("Part 2: %w\n",Part2).
+
+
+table
+comb(N,K) = Combs =>
+    Comb = new_array(K),
+    Comb :: 1..N,
+    increasing_strict(Comb),
+    Combs = solve_all(Comb).
+
+squares_constraint(Marks) = R =>
+    Id = new_array(4),
+    Id :: 1..Marks.len,
+
+    all_different(Id),
+    Id[1] #< Id[2],
+    Id[1] #< Id[3],
+    Id[1] #< Id[4], 
+
+    Ys = {M[1] : M in Marks},
+    Xs = {M[2] : M in Marks},
+
+    X = new_array(4),
+    Y = new_array(4),
+    foreach(I in 1..4)
+        element(Id[I], Ys, Y[I]),
+        element(Id[I], Xs, X[I])
+    end,
+
+    Dy #= Y[2] - Y[1], 
+    Dx #= X[2] - X[1],
+    Y[3] #= Y[2] + Dx,
+    X[3] #= X[2] - Dy,
+    Y[4] #= Y[1] + Dx,
+    X[4] #= X[1] - Dy,
+
+    S = solve_all([ff,split],Id),
+    R = S.len.
+
+squares_brute(Marks) = R =>
+    R = 0,
+    foreach(Com in comb(Marks.len,2))
+        A = Marks[Com[1]], B = Marks[Com[2]],
+        Dy = B[1] - A[1], Dx = B[2] - A[2],
+        C = [B[1]+Dx,B[2]-Dy],
+        D = [A[1]+Dx,A[2]-Dy],
+        if (nth(Ci, Marks, C),
+            nth(Di, Marks, D),
+            Com[1] < Ci,
+            Com[1] < Di)
+            R := R + 1
+        end
+    end.
+

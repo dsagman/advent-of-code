@@ -1,0 +1,16 @@
+import util.
+
+main =>
+    % Data = read_file_lines("test.txt").map(to_int),
+    Data = read_file_lines("day.txt").map(to_int),
+
+    Counts = new_map(),
+    foreach (D in Data)
+        put(Counts, D, get(Counts, D, 0)+1)
+    end,
+
+    Part1 = Counts.map_to_list.sort_down(2).take(3).new_map.keys.prod,
+    Part2 = Counts.map_to_list.sort(2).take(3).new_map.keys.prod,
+        
+    printf("Part 1: %w\n", Part1),
+    printf("Part 2: %w\n", Part2).
