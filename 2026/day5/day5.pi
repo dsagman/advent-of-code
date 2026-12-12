@@ -1,0 +1,48 @@
+
+import util.
+import ordset.
+
+main =>
+    % Data = "[9] [*9] [/2] [1->9] [oct] [bksp]", % test
+    Data = "[9] [bksp] [*9] [/2] [*5] [oct] [1->9] [0->2] [3]", % data
+
+    Ops = [parse(D1) : D in Data.split, D1=slice(D,2,D.len-1)],
+    Triples = [eval([A,B,C],0) : A in Ops, B in Ops, C in Ops].sort_remove_dups,
+    printf("Part 1: %w\n", Triples.sum),
+
+
+    Vals = copy_term(Triples), Max = Vals.sum, 
+    do
+        Max := Vals.sum,
+        Vals := [eval([Op],V) : Op in Ops, V in Vals].sort_remove_dups
+    while (Vals.sum > Max),
+    printf("Part 2: %w\n", Max).
+
+table
+eval([],V) = V.
+eval([[Op]|T],V) = eval(T,apply(Op,V)).
+eval([[Op,A]|T],V) = eval(T,apply(Op,A,V)).
+eval([[Op,A,B]|T],V) = eval(T,apply(Op,A,B,V)).
+
+app_(A,V) = limit(V*10+A).
+mul_(A,V) = limit(V*A).
+div_(A,V) = V//A.
+rep_(A,B,V) = replace(V.to_string, A.to_string.head, B.to_string.head).to_int.
+oct_(V) = limit(to_oct_string(V).to_int).
+bksp_(V) = X, V <= 9 => X = 0.
+bksp_(V) = X, V > 9  => X = V//10.
+
+limit(V) = cond(V>9999, 9999, V).
+
+parse(D) = P, D.len = 1  => P = [app_,D.to_int].
+parse(D) = P, D[1] = '*' => P = [mul_,D[2].to_int].
+parse(D) = P, D[1] = '/' => P = [div_,D[2].to_int].
+parse(D) = P, D[3] = '>' => P = [rep_,D[1].to_int,D[4].to_int].
+parse(D) = P, D = "oct"  => P = [oct_].
+parse(D) = P, D = "bksp" => P = [bksp_].
+
+    
+
+
+
+

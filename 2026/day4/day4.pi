@@ -1,0 +1,26 @@
+main =>
+    % Data = read_file_lines("test.txt"),
+    Data = read_file_lines("day.txt"),
+
+    Part1 = sum([overlay(D.to_array) : D in Data]),
+    printf("Part 1: %w\n",Part1),
+    
+    Part2 = overlay(Data.flatten.to_array),
+    printf("Part 2: %w\n",Part2).
+
+overlay(Xs) = M =>
+    M = Xs.len, L = Xs.len, N = 0,
+    do 
+        R = true,
+        N := N + 1,
+        Ys = copy_term(Xs),
+        foreach(I in 1..N..L, J in 0..N-1, I+J+N <= L, 
+                Ys[I+J] != Ys[I+N+J], R=true)
+            if (Ys[I+N+J] = '?') Ys[I+N+J] := Ys[I+J]
+            elseif (Ys[I+J] != '?')  R :=false
+            end
+        end,
+        if (R = true) M := N end
+    while (M != N).
+
+
